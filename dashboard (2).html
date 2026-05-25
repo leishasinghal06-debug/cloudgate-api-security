@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CloudGate — API Security Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#030712;--surface:#0a1628;--card:#0f1f3d;--border:#1e3a5f;
+  --accent:#00d4ff;--green:#00ff88;--red:#ff4757;--yellow:#ffa502;--purple:#a855f7;
+  --text:#e2f0ff;--muted:#4a7aa7;
+  --head:'Syne',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);overflow-x:hidden;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,212,255,0.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03)1px,transparent 1px);
+  background-size:50px 50px;pointer-events:none;z-index:0}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+
+/* PAGES */
+.page{display:none;min-height:100vh;flex-direction:column;position:relative;z-index:1}
+.page.show{display:flex}
+
+/* NAV */
+nav{background:rgba(3,7,18,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);
+  padding:14px 40px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{font-family:var(--head);font-size:1.3rem;font-weight:800;color:var(--accent)}
+.logo span{color:var(--text)}
+.nav-r{display:flex;align-items:center;gap:16px;font-size:0.68rem}
+.nav-badge{background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);color:var(--accent);
+  padding:5px 14px;border-radius:100px;display:none;align-items:center;gap:7px}
+.nav-badge.show{display:flex}
+.ndot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,0.4)}50%{box-shadow:0 0 0 6px rgba(0,255,136,0)}}
+.nav-time{color:var(--muted);font-size:0.65rem}
+.logout{background:transparent;border:1px solid var(--border);color:var(--muted);padding:5px 14px;
+  border-radius:6px;font-family:var(--mono);font-size:0.65rem;cursor:pointer;display:none;transition:all 0.2s}
+.logout.show{display:block}
+.logout:hover{border-color:var(--red);color:var(--red)}
+
+/* ══ PAGE 1: WELCOME ══ */
+#p-welcome .inner{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:60px 20px}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,212,255,0.08);
+  border:1px solid rgba(0,212,255,0.3);color:var(--accent);padding:6px 18px;border-radius:100px;
+  font-size:0.68rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:28px}
+.badge::before{content:'';width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+.big-title{font-family:var(--head);font-size:clamp(2.5rem,6vw,4.5rem);font-weight:800;
+  letter-spacing:-2px;line-height:1.05;margin-bottom:20px}
+.big-title .a{color:var(--accent)}.big-title .b{color:var(--green)}
+.sub{color:var(--muted);font-size:0.92rem;max-width:540px;margin:0 auto 40px;line-height:1.8}
+.chips{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:48px}
+.chip{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 18px;
+  font-size:0.7rem;color:var(--muted);transition:all 0.2s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.enter-btn{background:var(--accent);color:var(--bg);border:none;padding:16px 48px;font-family:var(--head);
+  font-size:1.1rem;font-weight:800;border-radius:8px;cursor:pointer;transition:all 0.2s;letter-spacing:0.5px}
+.enter-btn:hover{background:#00eeff;transform:translateY(-2px);box-shadow:0 16px 40px rgba(0,212,255,0.3)}
+.built-with{margin-top:24px;font-size:0.65rem;color:var(--muted)}
+
+/* ══ PAGE 2: LOGIN ══ */
+#p-login .inner{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:48px;
+  width:100%;max-width:460px;position:relative;overflow:hidden}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),var(--green),transparent)}
+.ltitle{font-family:var(--head);font-size:1.8rem;font-weight:800;letter-spacing:-1px;margin-bottom:6px}
+.lsub{color:var(--muted);font-size:0.8rem;margin-bottom:28px;line-height:1.6}
+.back{background:transparent;border:none;color:var(--muted);font-family:var(--mono);
+  font-size:0.7rem;cursor:pointer;margin-bottom:20px;display:flex;align-items:center;gap:5px;padding:0}
+.back:hover{color:var(--accent)}
+.role-row{display:flex;gap:8px;margin-bottom:22px}
+.rbtn{flex:1;padding:10px;border:1px solid var(--border);background:transparent;color:var(--muted);
+  font-family:var(--mono);font-size:0.7rem;border-radius:8px;cursor:pointer;transition:all 0.2s}
+.rbtn.on{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.08)}
+.field{margin-bottom:16px}
+.field label{font-size:0.6rem;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;display:block;margin-bottom:6px}
+.field input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:12px 16px;color:var(--text);font-family:var(--mono);font-size:0.85rem;outline:none;transition:border-color 0.2s}
+.field input:focus{border-color:var(--accent)}
+.lbtn{width:100%;background:var(--accent);color:var(--bg);border:none;padding:14px;
+  font-family:var(--head);font-size:1rem;font-weight:800;border-radius:8px;cursor:pointer;transition:all 0.2s;margin-top:4px}
+.lbtn:hover{background:#00eeff;transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,212,255,0.3)}
+.alert{padding:12px 16px;border-radius:8px;font-size:0.76rem;margin-top:14px;display:none;line-height:1.5}
+.alert.show{display:block}
+.alert.ok{background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.2);color:var(--green)}
+.alert.fail{background:rgba(255,71,87,0.08);border:1px solid rgba(255,71,87,0.2);color:var(--red)}
+.token-box{background:var(--surface);border:1px solid rgba(0,212,255,0.2);border-radius:8px;
+  padding:14px;margin-top:14px;display:none}
+.token-box.show{display:block}
+.tlabel{font-size:0.58rem;color:var(--green);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px}
+.tval{font-size:0.6rem;color:var(--accent);word-break:break-all;line-height:1.6;opacity:0.85}
+.tmeta{display:flex;justify-content:space-between;margin-top:8px;font-size:0.6rem;color:var(--muted)}
+.tmeta span{color:var(--green)}
+.proceed{width:100%;background:rgba(0,255,136,0.1);border:1px solid var(--green);color:var(--green);
+  padding:12px;font-family:var(--head);font-size:0.9rem;font-weight:700;border-radius:8px;
+  cursor:pointer;transition:all 0.2s;margin-top:12px;display:none;letter-spacing:0.5px}
+.proceed.show{display:block}
+.proceed:hover{background:rgba(0,255,136,0.2)}
+
+/* ══ PAGE 3: DASHBOARD ══ */
+#p-dash .content{flex:1;padding:28px 40px;max-width:1300px;width:100%;margin:0 auto}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;transition:all 0.2s}
+.stat:hover{border-color:rgba(0,212,255,0.2);transform:translateY(-2px)}
+.stag{font-size:0.58rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sdot{width:6px;height:6px;border-radius:50%}
+.snum{font-family:var(--head);font-size:2.2rem;font-weight:800;letter-spacing:-1px;line-height:1}
+.sdesc{font-size:0.62rem;color:var(--muted);margin-top:5px}
+
+/* TABS */
+.tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.tab{background:var(--card);border:1px solid var(--border);color:var(--muted);
+  padding:11px 22px;border-radius:8px;font-family:var(--mono);font-size:0.72rem;
+  cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:7px}
+.tab:hover{border-color:var(--accent);color:var(--accent)}
+.tab.on{background:rgba(0,212,255,0.08);border-color:var(--accent);color:var(--accent)}
+.tc{display:none}.tc.show{display:block}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;
+  margin-bottom:20px;position:relative;overflow:hidden;transition:border-color 0.3s}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;transition:opacity 0.3s}
+.card:hover::before{opacity:1}
+.ctitle{font-size:0.62rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);
+  margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.cdot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+
+/* ALGO BUTTONS */
+.algo-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.abtn{padding:18px;border-radius:10px;border:1px solid var(--border);background:transparent;
+  color:var(--text);font-family:var(--mono);font-size:0.72rem;cursor:pointer;transition:all 0.25s;text-align:center}
+.abtn:hover,.abtn.on{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.abtn.rr:hover,.abtn.rr.on{border-color:var(--accent);background:rgba(0,212,255,0.08)}
+.abtn.lc:hover,.abtn.lc.on{border-color:var(--green);background:rgba(0,255,136,0.08)}
+.abtn.hc:hover,.abtn.hc.on{border-color:var(--purple);background:rgba(168,85,247,0.08)}
+.aico{font-size:1.6rem;margin-bottom:6px}
+.aname{font-weight:700;margin-bottom:4px;font-size:0.75rem}
+.adesc{font-size:0.6rem;color:var(--muted);margin-bottom:4px}
+.ause{font-size:0.58rem;color:var(--muted);font-style:italic}
+
+/* FIRE BTN */
+.fire{width:100%;background:var(--accent);color:var(--bg);border:none;padding:13px;
+  border-radius:8px;font-family:var(--head);font-size:0.95rem;font-weight:800;
+  cursor:pointer;transition:all 0.2s;letter-spacing:0.5px;margin-bottom:16px}
+.fire:hover{background:#00eeff;transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,212,255,0.3)}
+
+/* RESULT */
+.rbox{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:20px;min-height:140px;font-size:0.73rem;line-height:1.8;transition:all 0.3s}
+.rg3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.ri{background:var(--card);border-radius:8px;padding:12px;text-align:center}
+.ril{font-size:0.57rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}
+.riv{font-size:0.85rem;font-weight:700}
+.sbadge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:0.6rem;font-weight:700;margin-bottom:10px}
+.s200{background:rgba(0,255,136,0.1);color:var(--green)}
+.s401{background:rgba(255,71,87,0.1);color:var(--red)}
+.s403{background:rgba(255,71,87,0.1);color:var(--red)}
+.s429{background:rgba(255,165,2,0.1);color:var(--yellow)}
+
+/* SERVER CARDS */
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;transition:all 0.3s}
+.scard.h{border-left:3px solid var(--green)}
+.scard.u{border-left:3px solid var(--red)}
+.shd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sname{font-size:0.82rem;font-weight:700}
+.pill{padding:3px 10px;border-radius:100px;font-size:0.58rem;font-weight:700;letter-spacing:1px}
+.pill.h{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.2)}
+.pill.u{background:rgba(255,71,87,0.1);color:var(--red);border:1px solid rgba(255,71,87,0.2)}
+.sst{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.ss{background:var(--card);border-radius:6px;padding:8px;text-align:center}
+.ssn{font-size:0.85rem;font-weight:700;color:var(--accent)}
+.ssl{font-size:0.57rem;color:var(--muted);margin-top:2px}
+.tbtn{width:100%;background:transparent;border:1px solid var(--border);color:var(--muted);
+  padding:7px;border-radius:6px;font-family:var(--mono);font-size:0.65rem;cursor:pointer;transition:all 0.2s;margin-top:4px}
+.tbtn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* HEALTH */
+.hitem{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;transition:all 0.3s}
+.hhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.hst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hs{text-align:center}
+.hsn{font-size:0.8rem;font-weight:700;color:var(--accent)}
+.hsl{font-size:0.57rem;color:var(--muted);margin-top:2px}
+.pbar{height:4px;background:var(--card);border-radius:2px;margin-top:8px;overflow:hidden}
+.pfill{height:100%;border-radius:2px;transition:width 0.5s}
+
+/* LB FLOW */
+.lbflow{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;
+  display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+.lbnode{background:var(--card);border-radius:8px;padding:12px 16px;text-align:center;font-size:0.7rem}
+.lbarr{color:var(--accent);font-size:1.2rem;animation:ap 1.5s infinite}
+@keyframes ap{0%,100%{opacity:0.3;transform:translateX(0)}50%{opacity:1;transform:translateX(4px)}}
+.lbgw{background:rgba(0,212,255,0.1);border:2px solid var(--accent);border-radius:10px;padding:14px 20px;text-align:center;font-size:0.75rem;color:var(--accent);font-weight:700}
+.lbsvs{display:flex;flex-direction:column;gap:6px}
+.lbs{border-radius:6px;padding:6px 14px;font-size:0.63rem;transition:all 0.4s}
+
+/* API TESTER */
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.apibtn{padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;
+  color:var(--text);font-family:var(--mono);font-size:0.7rem;cursor:pointer;transition:all 0.2s;
+  text-align:left;display:flex;align-items:center;gap:10px}
+.apibtn:hover{border-color:var(--accent);background:rgba(0,212,255,0.04);transform:translateX(3px)}
+.mtag{font-size:0.57rem;font-weight:700;padding:2px 7px;border-radius:3px;min-width:36px;text-align:center}
+.mget{background:rgba(0,255,136,0.15);color:var(--green)}
+.mpost{background:rgba(0,212,255,0.15);color:var(--accent)}
+
+/* TRAFFIC */
+.tbig{font-family:var(--head);font-size:3.5rem;font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:8px}
+.tbig.low{color:var(--green)}.tbig.med{color:var(--yellow)}.tbig.hi{color:var(--red)}
+.meter{height:8px;background:var(--surface);border-radius:4px;margin:10px 0;overflow:hidden}
+.mfill{height:100%;border-radius:4px;transition:width 0.6s}
+.irow{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:8px}
+.ilabel{font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.ival{font-size:0.75rem;font-weight:700}
+.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}
+
+/* SECURITY */
+.litem{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:8px;margin-bottom:8px;transition:all 0.3s}
+.litem:hover{border-color:rgba(0,255,136,0.3)}
+.lnum{font-size:0.62rem;color:var(--muted);min-width:22px;font-weight:700}
+.lname{flex:1;font-size:0.76rem}
+.lstatus{font-size:0.63rem;font-weight:700;color:var(--green)}
+.rtable{width:100%;border-collapse:collapse;margin-top:14px}
+.rtable th{font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:8px 12px;border-bottom:1px solid var(--border);text-align:left}
+.rtable td{font-size:0.72rem;padding:10px 12px;border-bottom:1px solid rgba(30,58,95,0.4)}
+
+/* LOGS */
+.logbox{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:16px;height:360px;overflow-y:auto;font-size:0.67rem;line-height:1.9}
+.loge{display:flex;gap:12px;border-bottom:1px solid rgba(30,58,95,0.4);padding:5px 0;align-items:center}
+.lt{color:var(--muted);min-width:86px;font-size:0.61rem}
+.lm{min-width:38px;font-weight:700;font-size:0.63rem}
+.lp{flex:1;font-size:0.63rem}
+.ls{min-width:32px;font-weight:700;font-size:0.63rem}
+.lu{color:var(--muted);font-size:0.58rem}
+.lactions{display:flex;gap:8px;margin-top:12px}
+.lact{flex:1;background:transparent;border:1px solid var(--border);color:var(--muted);
+  padding:8px;border-radius:6px;font-family:var(--mono);font-size:0.67rem;cursor:pointer;transition:all 0.2s}
+.lact:hover{border-color:var(--accent);color:var(--accent)}
+.lact.sim{background:rgba(0,212,255,0.06);border-color:var(--accent);color:var(--accent)}
+
+@media(max-width:768px){
+  .stats,.g2,.g3,.algo-row,.agrid{grid-template-columns:1fr}
+  nav,#p-dash .content{padding:14px 16px}
+  .login-box{padding:28px 20px}
+  .tabs{gap:6px}
+  .tab{padding:9px 14px;font-size:0.65rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ PAGE 1: WELCOME ══ -->
+<div class="page show" id="p-welcome">
+  <nav>
+    <div class="logo">🛡️ Cloud<span>Gate</span></div>
+    <div class="nav-r"><div class="nav-time" id="nt1"></div></div>
+  </nav>
+  <div class="inner">
+    <div class="badge">NTCC Industry Project · AWS Mumbai</div>
+    <h1 class="big-title">API Access Control<br>& <span class="a">Security</span> via<br><span class="b">Cloud Gateway</span></h1>
+    <p class="sub">A complete industry-level system for managing, authenticating, and securing API traffic using AWS Cloud Gateway — with JWT auth, RBAC, load balancing, rate limiting and real-time monitoring.</p>
+    <div class="chips">
+      <div class="chip">🔐 JWT Authentication</div>
+      <div class="chip">⚖️ Load Balancing</div>
+      <div class="chip">🚦 Traffic Management</div>
+      <div class="chip">🛡️ RBAC Security</div>
+      <div class="chip">📊 Live Monitoring</div>
+      <div class="chip">☁️ AWS Cloud</div>
+    </div>
+    <button class="enter-btn" onclick="show('p-login')">Enter Dashboard →</button>
+    <div class="built-with" style="margin-top:24px">Java Spring Boot · AWS Elastic Beanstalk · Mumbai Region (ap-south-1)</div>
+  </div>
+</div>
+
+<!-- ══ PAGE 2: LOGIN ══ -->
+<div class="page" id="p-login">
+  <nav>
+    <div class="logo">🛡️ Cloud<span>Gate</span></div>
+    <div class="nav-r"><div class="nav-time" id="nt2"></div></div>
+  </nav>
+  <div class="inner" style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div class="login-box">
+      <button class="back" onclick="show('p-welcome')">← Back to Home</button>
+      <div class="ltitle">🔐 Secure Login</div>
+      <div class="lsub">Authenticate to access CloudGate dashboard. Your credentials are verified by the JWT token system running on AWS.</div>
+      <div class="role-row">
+        <button class="rbtn on" onclick="fill('admin',this)">👑 Admin</button>
+        <button class="rbtn" onclick="fill('user',this)">👤 User</button>
+        <button class="rbtn" onclick="fill('invalid',this)">🚫 Invalid</button>
+      </div>
+      <div class="field"><label>Username</label><input id="lu" value="admin" placeholder="Enter username"/></div>
+      <div class="field"><label>Password</label><input id="lp" type="password" value="admin123" placeholder="Enter password"/></div>
+      <button class="lbtn" onclick="doLogin()">Generate JWT Token & Login</button>
+      <div class="alert" id="la"></div>
+      <div class="token-box" id="tb">
+        <div class="tlabel">✅ JWT Token Generated</div>
+        <div class="tval" id="tv"></div>
+        <div class="tmeta">
+          <span>Role: <span id="tr">—</span></span>
+          <span>Expires: <span>1 hour</span></span>
+          <span>Algo: <span>HS384</span></span>
+        </div>
+      </div>
+      <button class="proceed" id="pb" onclick="goToDash()">✅ Proceed to Dashboard →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 3: DASHBOARD ══ -->
+<div class="page" id="p-dash">
+  <nav>
+    <div class="logo">🛡️ Cloud<span>Gate</span></div>
+    <div class="nav-r">
+      <div class="nav-badge" id="nb"><div class="ndot"></div><span id="nbt">—</span></div>
+      <div class="nav-time" id="nt3"></div>
+      <button class="logout" id="lb2" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="content">
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat"><div class="stag"><div class="sdot" style="background:var(--green)"></div>Total Requests</div><div class="snum" id="st">0</div><div class="sdesc">API calls this session</div></div>
+      <div class="stat"><div class="stag"><div class="sdot" style="background:var(--red)"></div>Blocked</div><div class="snum red" id="sb">0</div><div class="sdesc">401 / 403 / 429 errors</div></div>
+      <div class="stat"><div class="stag"><div class="sdot" style="background:var(--accent)"></div>Healthy Servers</div><div class="snum" style="color:var(--accent)" id="sh">3</div><div class="sdesc">Out of 3 AWS servers</div></div>
+      <div class="stat"><div class="stag"><div class="sdot" style="background:var(--purple)"></div>Avg Response</div><div class="snum" style="color:var(--purple)" id="sr2">24</div><div class="sdesc">Milliseconds</div></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab on" onclick="switchTab('lb',this)">⚖️ Load Balancing</button>
+      <button class="tab" onclick="switchTab('api',this)">🧪 API Tester</button>
+      <button class="tab" onclick="switchTab('traffic',this)">🚦 Traffic</button>
+      <button class="tab" onclick="switchTab('security',this)">🛡️ Security</button>
+      <button class="tab" onclick="switchTab('logs',this)">📋 Live Logs</button>
+    </div>
+
+    <!-- TAB: LOAD BALANCING -->
+    <div class="tc show" id="tc-lb">
+
+      <!-- Algorithm Picker -->
+      <div class="card">
+        <div class="ctitle"><div class="cdot"></div>Step 1 — Choose Load Balancing Algorithm</div>
+        <div class="algo-row">
+          <button class="abtn rr on" id="ab-rr" onclick="pickAlgo('rr',this)">
+            <div class="aico">🔄</div>
+            <div class="aname" style="color:var(--accent)">Round Robin</div>
+            <div class="adesc">Equal distribution by turn</div>
+            <div class="ause">Used by: Nginx, HAProxy</div>
+          </button>
+          <button class="abtn lc" id="ab-lc" onclick="pickAlgo('lc',this)">
+            <div class="aico">⚡</div>
+            <div class="aname" style="color:var(--green)">Least Connections</div>
+            <div class="adesc">Routes to least busy server</div>
+            <div class="ause">Used by: Amazon ELB, Flipkart</div>
+          </button>
+          <button class="abtn hc" id="ab-hc" onclick="pickAlgo('hc',this)">
+            <div class="aico">🏥</div>
+            <div class="aname" style="color:var(--purple)">Health Check Based</div>
+            <div class="adesc">Routes to fastest server</div>
+            <div class="ause">Used by: AWS ALB, Netflix</div>
+          </button>
+        </div>
+
+        <div class="ctitle" style="margin-top:4px"><div class="cdot" style="background:var(--green)"></div>Step 2 — Send Request</div>
+        <button class="fire" onclick="fireReq()">▶ Send Request via Selected Algorithm</button>
+        <div class="rbox" id="ar"><span style="color:var(--muted)">// Pick an algorithm above and click Send Request to see it work...</span></div>
+      </div>
+
+      <!-- Servers -->
+      <div class="card">
+        <div class="ctitle"><div class="cdot" style="background:var(--green)"></div>Server Status — AWS Mumbai Cluster (ap-south-1)</div>
+        <div class="g3" id="sg"></div>
+
+        <!-- Flow -->
+        <div class="lbflow">
+          <div class="lbnode" style="border:1px solid var(--accent);color:var(--accent)">📱<br><span style="font-size:0.6rem">Client</span></div>
+          <div class="lbarr">→</div>
+          <div class="lbgw">🛡️<br>CloudGate<br><span style="font-size:0.6rem">Gateway</span></div>
+          <div class="lbarr">→</div>
+          <div class="lbsvs">
+            <div class="lbs" id="ls1" style="background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green)">S1 🟢 ap-south-1a</div>
+            <div class="lbs" id="ls2" style="background:var(--card);border:1px solid var(--border);color:var(--muted)">S2 🟢 ap-south-1b</div>
+            <div class="lbs" id="ls3" style="background:var(--card);border:1px solid var(--border);color:var(--muted)">S3 🟢 ap-south-1c</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Health Report -->
+      <div class="card">
+        <div class="ctitle"><div class="cdot" style="background:var(--purple)"></div>Health Report — All Servers</div>
+        <div id="hr"></div>
+        <button onclick="refreshHealth()" style="width:100%;margin-top:4px;background:rgba(168,85,247,0.08);border:1px solid var(--purple);color:var(--purple);padding:10px;border-radius:8px;font-family:var(--mono);font-size:0.7rem;cursor:pointer;transition:all 0.2s">🔄 Run Health Check Now</button>
+      </div>
+    </div>
+
+    <!-- TAB: API TESTER -->
+    <div class="tc" id="tc-api">
+      <div class="g2">
+        <div class="card">
+          <div class="ctitle"><div class="cdot" style="background:var(--purple)"></div>Test API Endpoints</div>
+          <div class="agrid">
+            <button class="apibtn" onclick="testApi('health')"><span class="mtag mget">GET</span>/api/public/health</button>
+            <button class="apibtn" onclick="testApi('security')"><span class="mtag mget">GET</span>/api/public/security-info</button>
+            <button class="apibtn" onclick="testApi('user')"><span class="mtag mget">GET</span>/api/user/profile</button>
+            <button class="apibtn" onclick="testApi('admin')"><span class="mtag mget">GET</span>/api/admin/dashboard</button>
+            <button class="apibtn" onclick="testApi('cluster')"><span class="mtag mget">GET</span>/api/gateway/cluster</button>
+            <button class="apibtn" onclick="testApi('traffic')"><span class="mtag mget">GET</span>/api/gateway/traffic</button>
+            <button class="apibtn" onclick="testApi('login')"><span class="mtag mpost">POST</span>/api/auth/login</button>
+            <button class="apibtn" onclick="testApi('unauth')"><span class="mtag mget">GET</span>No Token Test</button>
+            <button class="apibtn" onclick="testApi('ratelimit')"><span class="mtag mget">GET</span>Rate Limit Test</button>
+            <button class="apibtn" onclick="testApi('forbidden')"><span class="mtag mget">GET</span>Forbidden Test</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ctitle"><div class="cdot"></div>API Response</div>
+          <div class="rbox" id="apir" style="height:360px;overflow-y:auto"><span style="color:var(--muted)">// Click any endpoint to test it...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: TRAFFIC -->
+    <div class="tc" id="tc-traffic">
+      <div class="g2">
+        <div class="card">
+          <div class="ctitle"><div class="cdot" style="background:var(--yellow)"></div>Traffic Level Monitor</div>
+          <div class="tbig low" id="tlevel">LOW</div>
+          <div style="font-size:0.63rem;color:var(--muted);margin-bottom:8px">Current traffic intensity</div>
+          <div class="meter"><div class="mfill" id="tm" style="width:5%;background:linear-gradient(90deg,var(--green),var(--accent))"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.58rem;color:var(--muted);margin-bottom:20px"><span>0%</span><span>LOW</span><span>MED</span><span>HIGH</span><span>100%</span></div>
+          <div class="irow"><div><div class="ilabel">Circuit Breaker</div><div style="font-size:0.58rem;color:var(--muted);margin-top:2px">Auto-protection system</div></div><div class="ival green" id="cb">CLOSED ✅</div></div>
+          <div class="irow"><div><div class="ilabel">Throttling</div><div style="font-size:0.58rem;color:var(--muted);margin-top:2px">Rate enforcement</div></div><div class="ival green" id="th">INACTIVE</div></div>
+          <div class="irow"><div><div class="ilabel">Rate Limit</div><div style="font-size:0.58rem;color:var(--muted);margin-top:2px">Per user per minute</div></div><div class="ival" style="color:var(--accent)">100 req/min</div></div>
+        </div>
+        <div class="card">
+          <div class="ctitle"><div class="cdot" style="background:var(--accent)"></div>Rate Limit Usage</div>
+          <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:6px">
+            <div style="font-family:var(--head);font-size:3.5rem;font-weight:800;color:var(--accent);letter-spacing:-2px;line-height:1" id="rn">0</div>
+            <div style="font-size:1rem;color:var(--muted)">/ 100</div>
+          </div>
+          <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">requests this minute</div>
+          <div class="meter"><div class="mfill" id="rm" style="width:0%;background:linear-gradient(90deg,var(--green),var(--yellow))"></div></div>
+          <div style="margin-top:22px">
+            <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px">Traffic Level Guide:</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:12px;font-size:0.7rem"><span class="green" style="min-width:55px">0–20%</span><span style="color:var(--muted)">LOW — Normal traffic, all good</span></div>
+              <div style="display:flex;align-items:center;gap:12px;font-size:0.7rem"><span class="yellow" style="min-width:55px">20–50%</span><span style="color:var(--muted)">MEDIUM — Monitor closely</span></div>
+              <div style="display:flex;align-items:center;gap:12px;font-size:0.7rem"><span class="red" style="min-width:55px">50–80%</span><span style="color:var(--muted)">HIGH — Circuit breaker half-open</span></div>
+              <div style="display:flex;align-items:center;gap:12px;font-size:0.7rem"><span class="red" style="min-width:55px">80–100%</span><span style="color:var(--muted)">CRITICAL — All requests blocked!</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: SECURITY -->
+    <div class="tc" id="tc-security">
+      <div class="g2">
+        <div class="card">
+          <div class="ctitle"><div class="cdot" style="background:var(--red)"></div>Security Layers — Defense in Depth</div>
+          <div class="litem"><div class="lnum">L1</div><div class="lname">TLS 1.3 Encryption — All traffic encrypted in transit</div><div class="lstatus">✅ ACTIVE</div></div>
+          <div class="litem"><div class="lnum">L2</div><div class="lname">JWT Authentication — Token verified on every request</div><div class="lstatus" id="jls">✅ VERIFIED</div></div>
+          <div class="litem"><div class="lnum">L3</div><div class="lname">RBAC Authorization — Role based access control</div><div class="lstatus">✅ ACTIVE</div></div>
+          <div class="litem"><div class="lnum">L4</div><div class="lname">Rate Limiting — Max 100 requests per minute</div><div class="lstatus">✅ ACTIVE</div></div>
+          <div class="litem"><div class="lnum">L5</div><div class="lname">Input Validation — SQL injection & XSS blocked</div><div class="lstatus">✅ ACTIVE</div></div>
+          <div class="litem"><div class="lnum">L6</div><div class="lname">CloudWatch Logging — All requests recorded in AWS</div><div class="lstatus">✅ ACTIVE</div></div>
+        </div>
+        <div class="card">
+          <div class="ctitle"><div class="cdot" style="background:var(--yellow)"></div>RBAC Role Matrix</div>
+          <table class="rtable">
+            <tr><th>Endpoint</th><th>PUBLIC</th><th>USER</th><th>ADMIN</th></tr>
+            <tr><td>/api/public/*</td><td class="green">✅</td><td class="green">✅</td><td class="green">✅</td></tr>
+            <tr><td>/api/user/*</td><td class="red">❌</td><td class="green">✅</td><td class="green">✅</td></tr>
+            <tr><td>/api/admin/*</td><td class="red">❌</td><td class="red">❌</td><td class="green">✅</td></tr>
+            <tr><td>/api/gateway/*</td><td class="green">✅</td><td class="green">✅</td><td class="green">✅</td></tr>
+            <tr><td>/api/auth/*</td><td class="green">✅</td><td class="green">✅</td><td class="green">✅</td></tr>
+          </table>
+          <div style="margin-top:18px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px">
+            <div style="font-size:0.6rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Your Current Session</div>
+            <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:8px"><span style="color:var(--muted)">Logged in as:</span><span class="green" id="su">—</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:0.73rem;margin-bottom:8px"><span style="color:var(--muted)">Role:</span><span class="green" id="sro">—</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:0.73rem"><span style="color:var(--muted)">Token Status:</span><span class="green">✅ Valid & Active</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: LOGS -->
+    <div class="tc" id="tc-logs">
+      <div class="card">
+        <div class="ctitle"><div class="cdot" style="background:var(--green)"></div>Live Request Logs — CloudWatch Style</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.2);color:var(--green);padding:4px 12px;border-radius:4px;font-size:0.62rem">200 OK</div>
+          <div style="background:rgba(255,71,87,0.08);border:1px solid rgba(255,71,87,0.2);color:var(--red);padding:4px 12px;border-radius:4px;font-size:0.62rem">401 Unauthorized</div>
+          <div style="background:rgba(255,71,87,0.08);border:1px solid rgba(255,71,87,0.2);color:var(--red);padding:4px 12px;border-radius:4px;font-size:0.62rem">403 Forbidden</div>
+          <div style="background:rgba(255,165,2,0.08);border:1px solid rgba(255,165,2,0.2);color:var(--yellow);padding:4px 12px;border-radius:4px;font-size:0.62rem">429 Rate Limit</div>
+        </div>
+        <div class="logbox" id="logbox"><div style="color:var(--muted);font-size:0.67rem">// Use API Tester or Simulate Traffic to generate logs...</div></div>
+        <div class="lactions">
+          <button class="lact" onclick="clearLogs()">🗑️ Clear Logs</button>
+          <button class="lact sim" onclick="simTraffic()">▶ Simulate Traffic (15 requests)</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══ STATE ══
+const S = {
+  user:null,role:null,token:null,
+  total:0,blocked:0,rate:0,rri:0,
+  algo:'rr',logs:[],
+  svs:{
+    s1:{id:'server-1',host:'backend-1.cloudgate.aws',port:8081,region:'ap-south-1a',up:true,reqs:0,conn:0,rt:24},
+    s2:{id:'server-2',host:'backend-2.cloudgate.aws',port:8082,region:'ap-south-1b',up:true,reqs:0,conn:0,rt:31},
+    s3:{id:'server-3',host:'backend-3.cloudgate.aws',port:8083,region:'ap-south-1c',up:true,reqs:0,conn:0,rt:19}
+  }
+};
+
+// ══ TIME ══
+setInterval(()=>{
+  const t=new Date().toLocaleTimeString('en-IN',{hour12:false})+' IST';
+  ['nt1','nt2','nt3'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=t;});
+},1000);
+
+// ══ PAGE SWITCH ══
+function show(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  window.scrollTo(0,0);
+}
+
+// ══ LOGIN ══
+function fill(role,btn){
+  document.querySelectorAll('.rbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(role==='admin'){document.getElementById('lu').value='admin';document.getElementById('lp').value='admin123';}
+  else if(role==='user'){document.getElementById('lu').value='user';document.getElementById('lp').value='user123';}
+  else{document.getElementById('lu').value='hacker';document.getElementById('lp').value='wrong123';}
+}
+
+function doLogin(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value.trim();
+  const la=document.getElementById('la');
+  const tb=document.getElementById('tb');
+  const pb=document.getElementById('pb');
+  if((u==='admin'&&p==='admin123')||(u==='user'&&p==='user123')){
+    S.user=u; S.role=u==='admin'?'ADMIN':'USER';
+    S.token='eyJhbGciOiJIUzM4NCJ9.'+btoa(JSON.stringify({sub:u,role:S.role,exp:Date.now()+3600000})).replace(/=/g,'')+'_CloudGate'+Math.random().toString(36).slice(2,8);
+    document.getElementById('tv').textContent=S.token;
+    document.getElementById('tr').textContent=S.role;
+    tb.classList.add('show'); pb.classList.add('show');
+    la.className='alert show ok';
+    la.innerHTML='✅ Authentication successful! JWT token generated.<br>Role: <strong>'+S.role+'</strong> · Expires in 1 hour';
+    addLog('POST','/api/auth/login','200',u);
+  } else {
+    S.blocked++;
+    tb.classList.remove('show'); pb.classList.remove('show');
+    la.className='alert show fail';
+    la.textContent='❌ 401 Unauthorized — Invalid credentials! Gateway blocked this request. Try admin/admin123 or user/user123';
+    addLog('POST','/api/auth/login','401','unknown');
+  }
+}
+
+function goToDash(){
+  show('p-dash');
+  document.getElementById('nb').classList.add('show');
+  document.getElementById('nbt').textContent=S.user+' ('+S.role+')';
+  document.getElementById('lb2').classList.add('show');
+  document.getElementById('su').textContent=S.user;
+  document.getElementById('sro').textContent=S.role;
+  renderServers(); renderHealth();
+}
+
+function logout(){
+  S.user=null;S.role=null;S.token=null;
+  document.getElementById('nb').classList.remove('show');
+  document.getElementById('lb2').classList.remove('show');
+  document.getElementById('tb').classList.remove('show');
+  document.getElementById('pb').classList.remove('show');
+  document.getElementById('la').classList.remove('show');
+  show('p-login');
+}
+
+// ══ TABS ══
+function switchTab(id,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.tc').forEach(c=>c.classList.remove('show'));
+  btn.classList.add('on');
+  document.getElementById('tc-'+id).classList.add('show');
+}
+
+// ══ SERVERS ══
+function renderServers(){
+  const g=document.getElementById('sg');
+  g.innerHTML=Object.entries(S.svs).map(([k,sv])=>`
+    <div class="scard ${sv.up?'h':'u'}">
+      <div class="shd"><div class="sname">${sv.id}</div><div class="pill ${sv.up?'h':'u'}" id="pil-${k}">${sv.up?'HEALTHY':'UNHEALTHY'}</div></div>
+      <div style="font-size:0.6rem;color:var(--muted);margin-bottom:10px">${sv.host}:${sv.port} · ${sv.region}</div>
+      <div class="sst">
+        <div class="ss"><div class="ssn" id="sr-${k}">${sv.reqs}</div><div class="ssl">Requests</div></div>
+        <div class="ss"><div class="ssn" style="color:var(--yellow)" id="sc-${k}">${sv.conn}</div><div class="ssl">Connections</div></div>
+        <div class="ss"><div class="ssn" style="color:var(--green)" id="srt-${k}">${sv.rt}ms</div><div class="ssl">Response</div></div>
+        <div class="ss"><div class="ssn" style="color:var(--purple)">${k==='s1'?3:k==='s2'?2:1}</div><div class="ssl">Weight</div></div>
+      </div>
+      <button class="tbtn" onclick="toggleSv('${k}')">${sv.up?'⬇️ Take Offline':'⬆️ Bring Online'}</button>
+    </div>
+  `).join('');
+}
+
+function toggleSv(k){
+  const sv=S.svs[k];
+  sv.up=!sv.up;
+  if(!sv.up)sv.conn=0;
+  renderServers();
+  const lsEl=document.getElementById('ls'+(k.replace('s','')));
+  if(lsEl){
+    if(sv.up){lsEl.style.cssText='background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green)';}
+    else{lsEl.style.cssText='background:rgba(255,71,87,0.08);border:1px solid var(--red);color:var(--red);';}
+    lsEl.textContent='S'+(k.replace('s',''))+(sv.up?' 🟢 '+sv.region:' 🔴 OFFLINE');
+  }
+  const healthy=Object.values(S.svs).filter(s=>s.up).length;
+  document.getElementById('sh').textContent=healthy;
+  renderHealth();
+  addLog('POST','/api/gateway/'+sv.id+'/toggle','200',S.user||'admin');
+}
+
+// ══ ALGORITHMS ══
+function pickAlgo(type,btn){
+  S.algo=type;
+  document.querySelectorAll('.abtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function fireReq(){
+  const healthy=Object.entries(S.svs).filter(([k,sv])=>sv.up);
+  if(!healthy.length){
+    document.getElementById('ar').innerHTML='<span style="color:var(--red)">❌ No healthy servers! Click "Bring Online" on any server first.</span>';
+    return;
+  }
+  let key,reason;
+  if(S.algo==='rr'){
+    key=healthy[S.rri%healthy.length][0]; S.rri++;
+    reason='Selected by Round Robin rotation — each server gets equal turns';
+  } else if(S.algo==='lc'){
+    key=healthy.reduce((m,[k,sv])=>sv.conn<S.svs[m].conn?k:m,healthy[0][0]);
+    reason='Server has fewest active connections: '+S.svs[key].conn+' — prevents overloading any single server';
+  } else {
+    key=healthy.reduce((m,[k,sv])=>sv.rt<S.svs[m].rt?k:m,healthy[0][0]);
+    reason='Server has fastest response time: '+S.svs[key].rt+'ms — ensures best user experience';
+  }
+  const sv=S.svs[key];
+  sv.reqs++; sv.conn++; sv.rt=Math.floor(Math.random()*50+8);
+  S.total++; S.rate=Math.min(S.rate+1,100);
+  updateStats(); updateTraffic();
+
+  // Update server display
+  const srEl=document.getElementById('sr-'+key);
+  const scEl=document.getElementById('sc-'+key);
+  const srtEl=document.getElementById('srt-'+key);
+  if(srEl)srEl.textContent=sv.reqs;
+  if(scEl)scEl.textContent=sv.conn;
+  if(srtEl)srtEl.textContent=sv.rt+'ms';
+
+  // Animate LB flow
+  ['s1','s2','s3'].forEach(k2=>{
+    const e=document.getElementById('ls'+(k2.replace('s','')));
+    if(!e)return;
+    if(k2===key){e.style.cssText='background:rgba(0,255,136,0.15);border:1px solid var(--green);color:var(--green);font-weight:700';}
+    else if(!S.svs[k2].up){e.style.cssText='background:rgba(255,71,87,0.08);border:1px solid var(--red);color:var(--red)';}
+    else{e.style.cssText='background:var(--card);border:1px solid var(--border);color:var(--muted)';}
+  });
+  setTimeout(()=>{
+    ['s1','s2','s3'].forEach(k2=>{
+      if(k2===key)return;
+      const e=document.getElementById('ls'+(k2.replace('s','')));
+      if(e&&S.svs[k2].up)e.style.cssText='background:var(--card);border:1px solid var(--border);color:var(--muted)';
+    });
+  },1800);
+
+  const aNames={rr:'Round Robin',lc:'Least Connections',hc:'Health Check Based'};
+  const aColors={rr:'var(--accent)',lc:'var(--green)',hc:'var(--purple)'};
+  const pathMap={rr:'round-robin',lc:'least-connections',hc:'health-check'};
+  addLog('GET','/api/gateway/route/'+pathMap[S.algo],'200',S.user||'client');
+  renderHealth();
+
+  document.getElementById('ar').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <span class="sbadge s200">200 OK</span>
+      <span style="color:${aColors[S.algo]};font-weight:700;font-size:0.78rem">${aNames[S.algo]}</span>
+      <span style="font-size:0.62rem;color:var(--muted)">${sv.rt}ms response time</span>
+    </div>
+    <div class="rg3">
+      <div class="ri"><div class="ril">Selected Server</div><div class="riv green">${sv.id}</div><div style="font-size:0.58rem;color:var(--muted);margin-top:2px">${sv.region}</div></div>
+      <div class="ri"><div class="ril">Response Time</div><div class="riv" style="color:var(--accent)">${sv.rt}ms</div><div style="font-size:0.58rem;color:var(--green);margin-top:2px">Excellent ✅</div></div>
+      <div class="ri"><div class="ril">Total Requests</div><div class="riv" style="color:var(--purple)">${sv.reqs}</div><div style="font-size:0.58rem;color:var(--muted);margin-top:2px">this server</div></div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:12px">
+      <div style="font-size:0.56rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px">Why this server was chosen:</div>
+      <div style="font-size:0.73rem;color:var(--text)">${reason}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      ${Object.entries(S.svs).map(([k2,s2])=>`
+        <div style="background:var(--card);border:1px solid ${k2===key?'var(--green)':'var(--border)'};border-radius:6px;padding:8px;text-align:center">
+          <div style="font-size:0.62rem;color:${k2===key?'var(--green)':'var(--muted)'};margin-bottom:3px">${s2.id} ${k2===key?'← selected':''}</div>
+          <div style="font-size:0.68rem;color:var(--text)">${s2.reqs} reqs</div>
+          <div style="font-size:0.6rem;color:var(--muted)">${s2.conn} conn</div>
+          <div style="font-size:0.6rem;color:${s2.up?'var(--green)':'var(--red)'}">${s2.up?'🟢 Online':'🔴 Offline'}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ══ HEALTH REPORT ══
+function renderHealth(){
+  const box=document.getElementById('hr');
+  box.innerHTML=Object.entries(S.svs).map(([k,sv])=>{
+    const score=!sv.up?0:sv.rt<50?10:sv.rt<100?8:sv.rt<150?6:4;
+    const pct=(score/10)*100;
+    const col=score>=8?'var(--green)':score>=5?'var(--yellow)':'var(--red)';
+    return`<div class="hitem">
+      <div class="hhd">
+        <div><div style="font-size:0.8rem;font-weight:700">${sv.id}</div><div style="font-size:0.6rem;color:var(--muted);margin-top:2px">${sv.host} · ${sv.region}</div></div>
+        <div class="pill ${sv.up?'h':'u'}">${sv.up?'HEALTHY':'UNHEALTHY'}</div>
+      </div>
+      <div class="hst">
+        <div class="hs"><div class="hsn">${sv.rt}ms</div><div class="hsl">Response</div></div>
+        <div class="hs"><div class="hsn">${sv.reqs}</div><div class="hsl">Requests</div></div>
+        <div class="hs"><div class="hsn" style="color:var(--yellow)">${sv.conn}</div><div class="hsl">Connections</div></div>
+        <div class="hs"><div class="hsn" style="color:${col}">${score}/10</div><div class="hsl">Health Score</div></div>
+      </div>
+      <div class="pbar"><div class="pfill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function refreshHealth(){
+  Object.values(S.svs).forEach(sv=>{if(sv.up)sv.rt=Math.floor(Math.random()*180+8);});
+  renderHealth();
+  addLog('GET','/api/gateway/health-report','200',S.user||'admin');
+}
+
+// ══ API TESTER ══
+const apiR={
+  health:{s:'200',d:`<span style="color:var(--accent)">"status"</span>: <span class="green">"CloudGate API Running ✅"</span>\n<span style="color:var(--accent)">"gateway"</span>: <span class="green">"Spring Boot + AWS API Gateway"</span>\n<span style="color:var(--accent)">"region"</span>: <span class="green">"ap-south-1 Mumbai"</span>`,m:'GET',p:'/api/public/health',bl:false},
+  security:{s:'200',d:`<span style="color:var(--accent)">"L1"</span>: <span class="green">"TLS 1.3 Encryption"</span>\n<span style="color:var(--accent)">"L2"</span>: <span class="green">"JWT Authentication"</span>\n<span style="color:var(--accent)">"L3"</span>: <span class="green">"Role Based Access Control"</span>\n<span style="color:var(--accent)">"L4"</span>: <span class="green">"Rate Limiting 100/min"</span>\n<span style="color:var(--accent)">"cloud"</span>: <span class="green">"AWS Mumbai ap-south-1"</span>`,m:'GET',p:'/api/public/security-info',bl:false},
+  cluster:{s:'200',d:`<span style="color:var(--accent)">"cluster"</span>: <span class="green">"CloudGate-AWS-Mumbai"</span>\n<span style="color:var(--accent)">"servers"</span>: <span class="green">3 total</span>\n<span style="color:var(--accent)">"algorithms"</span>: <span class="green">["Round Robin","Least Connections","Health Check"]</span>`,m:'GET',p:'/api/gateway/cluster',bl:false},
+  traffic:{s:'200',d:`<span style="color:var(--accent)">"traffic_level"</span>: <span class="green">"LOW"</span>\n<span style="color:var(--accent)">"circuit_breaker"</span>: <span class="green">"CLOSED"</span>\n<span style="color:var(--accent)">"rate_limit"</span>: <span class="green">"100 req/min"</span>`,m:'GET',p:'/api/gateway/traffic',bl:false},
+  login:{s:'200',d:`<span style="color:var(--accent)">"status"</span>: <span class="green">"Login Successful ✅"</span>\n<span style="color:var(--accent)">"token"</span>: <span class="green">"eyJhbGci...CloudGate"</span>\n<span style="color:var(--accent)">"expires_in"</span>: <span class="green">"1 hour"</span>`,m:'POST',p:'/api/auth/login',bl:false},
+  unauth:{s:'401',d:`<span style="color:var(--red)">"error"</span>: <span style="color:var(--red)">"UNAUTHORIZED ❌"</span>\n<span style="color:var(--accent)">"message"</span>: <span class="green">"Bearer token required"</span>\n<span style="color:var(--accent)">"blocked_by"</span>: <span class="green">"CloudGate Security Layer 2"</span>`,m:'GET',p:'/api/admin/dashboard',bl:true},
+  ratelimit:{s:'429',d:`<span style="color:var(--yellow)">"error"</span>: <span style="color:var(--yellow)">"RATE_LIMIT_EXCEEDED ❌"</span>\n<span style="color:var(--accent)">"limit"</span>: <span class="green">100</span>\n<span style="color:var(--accent)">"retry_after"</span>: <span class="green">"60 seconds"</span>`,m:'GET',p:'/api/data',bl:true},
+  forbidden:{s:'403',d:`<span style="color:var(--red)">"error"</span>: <span style="color:var(--red)">"FORBIDDEN ❌"</span>\n<span style="color:var(--accent)">"required_role"</span>: <span class="green">"ADMIN"</span>\n<span style="color:var(--accent)">"your_role"</span>: <span style="color:var(--yellow)">"USER — insufficient permissions"</span>`,m:'GET',p:'/api/admin/dashboard',bl:true},
+};
+
+function testApi(type){
+  S.total++; S.rate=Math.min(S.rate+1,100);
+  const box=document.getElementById('apir');
+  box.style.opacity='0.3';
+  let r=apiR[type]; let s=r?.s; let d=r?.d;
+
+  if(type==='user'){
+    if(S.token){s='200';d=`<span style="color:var(--accent)">"message"</span>: <span class="green">"Welcome ${S.user}! Logged in as ${S.role} ✅"</span>\n<span style="color:var(--accent)">"checks"</span>: <span class="green">["✅ Auth","✅ Rate OK","✅ Role Verified"]</span>`;}
+    else{s='401';d=`<span style="color:var(--red)">"error"</span>: <span style="color:var(--red)">"UNAUTHORIZED ❌"</span>\n<span style="color:var(--accent)">"message"</span>: <span class="green">"Please login first"</span>`;S.blocked++;}
+  } else if(type==='admin'){
+    if(S.token&&S.role==='ADMIN'){s='200';d=`<span style="color:var(--accent)">"message"</span>: <span class="green">"Welcome Admin! Full Access Granted ✅"</span>\n<span style="color:var(--accent)">"total_users"</span>: <span class="green">150</span>\n<span style="color:var(--accent)">"api_calls"</span>: <span class="green">${S.total}</span>`;}
+    else if(S.token&&S.role==='USER'){s='403';d=`<span style="color:var(--red)">"error"</span>: <span style="color:var(--red)">"FORBIDDEN ❌"</span>\n<span style="color:var(--accent)">"required"</span>: <span class="green">"ADMIN"</span>\n<span style="color:var(--accent)">"yours"</span>: <span style="color:var(--yellow)">"USER — blocked by RBAC!"</span>`;S.blocked++;}
+    else{s='401';d=`<span style="color:var(--red)">"error"</span>: <span style="color:var(--red)">"UNAUTHORIZED ❌"</span>`;S.blocked++;}
+  } else if(r?.bl){S.blocked++;}
+
+  updateStats(); updateTraffic();
+  addLog(r?.m||'GET',r?.p||'/api',s,'192.168.1.1');
+
+  const sc={'200':'s200','401':'s401','403':'s403','429':'s429'}[s]||'s200';
+  const st={'200':'OK','401':'Unauthorized','403':'Forbidden','429':'Too Many Requests'}[s]||'OK';
+  setTimeout(()=>{
+    box.innerHTML=`<span class="sbadge ${sc}">${s} ${st}</span>\n{\n${d}\n}`;
+    box.style.opacity='1';box.style.transition='opacity 0.3s';
+  },280);
+}
+
+// ══ LOGS ══
+function addLog(m,p,s,u){
+  const t=new Date().toLocaleTimeString('en-IN',{hour12:false});
+  S.logs.unshift({t,m,p,s,u});
+  if(S.logs.length>150)S.logs.pop();
+  renderLogs();
+}
+function renderLogs(){
+  const b=document.getElementById('logbox');
+  if(!S.logs.length){b.innerHTML='<div style="color:var(--muted);font-size:0.67rem">// No logs yet...</div>';return;}
+  b.innerHTML=S.logs.map(l=>`
+    <div class="loge">
+      <span class="lt">${l.t}</span>
+      <span class="lm" style="color:${l.m==='POST'?'var(--accent)':'var(--green)'}">${l.m}</span>
+      <span class="lp">${l.p}</span>
+      <span class="ls" style="color:${l.s==='200'?'var(--green)':l.s==='429'?'var(--yellow)':'var(--red)'}">${l.s}</span>
+      <span class="lu">${l.u}</span>
+    </div>
+  `).join('');
+}
+function clearLogs(){S.logs=[];renderLogs();}
+function simTraffic(){
+  const eps=['health','security','user','admin','cluster','unauth','ratelimit','forbidden','traffic','login'];
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i>=15){clearInterval(iv);return;}
+    testApi(eps[Math.floor(Math.random()*eps.length)]);
+    i++;
+  },350);
+}
+
+// ══ STATS ══
+function updateStats(){
+  document.getElementById('st').textContent=S.total;
+  document.getElementById('sb').textContent=S.blocked;
+  document.getElementById('sr2').textContent=Math.floor(Math.random()*30+8);
+}
+function updateTraffic(){
+  const p=S.rate;
+  document.getElementById('rn').textContent=p;
+  document.getElementById('rm').style.width=p+'%';
+  document.getElementById('tm').style.width=p+'%';
+  let lv,lc,cb,th;
+  if(p<20){lv='LOW';lc='low';cb='CLOSED ✅';th='INACTIVE';}
+  else if(p<50){lv='MEDIUM';lc='med';cb='CLOSED ✅';th='INACTIVE';}
+  else if(p<80){lv='HIGH';lc='hi';cb='HALF-OPEN ⚠️';th='ACTIVE';}
+  else{lv='CRITICAL';lc='hi';cb='OPEN ❌';th='ACTIVE';}
+  document.getElementById('tlevel').textContent=lv;
+  document.getElementById('tlevel').className='tbig '+lc;
+  const cbEl=document.getElementById('cb');
+  cbEl.textContent=cb;
+  cbEl.className='ival '+(p<50?'green':p<80?'yellow':'red');
+  const thEl=document.getElementById('th');
+  thEl.textContent=th;
+  thEl.className='ival '+(th==='INACTIVE'?'green':'red');
+}
+</script>
+</body>
+</html>
